@@ -1,0 +1,261 @@
+postgress
+-- Clean start (optional)
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS customers;
+
+CREATE TABLE customers (
+    customer_id      SERIAL PRIMARY KEY,
+    full_name        TEXT NOT NULL,
+    city             TEXT NOT NULL,
+    signup_date      DATE NOT NULL,
+    acquisition_src  TEXT NOT NULL -- 'organic', 'facebook_ads', 'google_ads', 'referral'
+);
+
+CREATE TABLE products (
+    product_id   SERIAL PRIMARY KEY,
+    sku          TEXT UNIQUE NOT NULL,
+    product_name TEXT NOT NULL,
+    category     TEXT NOT NULL,
+    unit_cost    NUMERIC(10, 2) NOT NULL,
+    list_price   NUMERIC(10, 2) NOT NULL
+);
+
+CREATE TABLE orders (
+    order_id       SERIAL PRIMARY KEY,
+    customer_id    INT NOT NULL REFERENCES customers(customer_id),
+    order_ts       TIMESTAMP NOT NULL,
+    order_status   TEXT NOT NULL, -- 'completed', 'returned', 'cancelled', 'pending'
+    payment_method TEXT NOT NULL, -- 'bkash', 'nagad', 'card', 'cod'
+    discount_amt   NUMERIC(10, 2) NOT NULL DEFAULT 0
+);
+
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id      INT NOT NULL REFERENCES orders(order_id),
+    product_id    INT NOT NULL REFERENCES products(product_id),
+    quantity      INT NOT NULL CHECK (quantity > 0),
+    sold_price    NUMERIC(10, 2) NOT NULL
+);
+
+INSERT INTO customers (customer_id, full_name, city, signup_date, acquisition_src) VALUES
+(1, 'Rafiul Islam',   'Dhaka',      '2026-01-10', 'facebook_ads'),
+(2, 'Nusrat Jahan',   'Chattogram', '2026-01-18', 'organic'),
+(3, 'Tanvir Ahmed',   'Sylhet',     '2026-02-02', 'google_ads'),
+(4, 'Maliha Rahman',  'Dhaka',      '2026-02-14', 'referral'),
+(5, 'Sajib Chowdhury','Rajshahi',   '2026-03-01', 'facebook_ads'),
+(6, 'Farhana Akter',  'Dhaka',      '2026-03-12', 'organic');
+
+INSERT INTO products (product_id, sku, product_name, category, unit_cost, list_price) VALUES
+(1, 'ELEC-101', 'Wireless Earbuds',  'Electronics', 1100.00, 1850.00),
+(2, 'ELEC-102', 'Power Bank 20k',    'Electronics', 1650.00, 2400.00),
+(3, 'FASH-201', 'Cotton Hoodie',     'Fashion',      700.00, 1450.00),
+(4, 'FASH-202', 'Running Sneakers',  'Fashion',     1800.00, 3200.00),
+(5, 'HOME-301', 'Air Fryer Mini',    'Home',        3100.00, 4600.00),
+(6, 'HOME-302', 'Ceramic Mug Set',   'Home',         450.00,  950.00);
+
+INSERT INTO orders (order_id, customer_id, order_ts, order_status, payment_method, discount_amt) VALUES
+(101, 1, '2026-01-15 11:20:00', 'completed', 'bkash', 100.00),
+(102, 1, '2026-02-20 19:05:00', 'completed', 'card',    0.00),
+(103, 2, '2026-01-25 14:40:00', 'returned',  'cod',     0.00),
+(104, 2, '2026-03-05 16:10:00', 'completed', 'nagad', 150.00),
+(105, 3, '2026-02-05 09:30:00', 'cancelled', 'bkash',   0.00),
+(106, 4, '2026-02-15 21:00:00', 'completed', 'card',  200.00),
+(107, 4, '2026-02-16 10:15:00', 'completed', 'card',    0.00),
+(108, 4, '2026-03-22 18:45:00', 'returned',  'bkash',  50.00),
+(109, 5, '2026-03-04 12:00:00', 'pending',   'cod',     0.00),
+(110, 6, '2026-03-15 15:50:00', 'completed', 'nagad',   0.00);
+
+INSERT INTO order_items (order_item_id, order_id, product_id, quantity, sold_price) VALUES
+(1, 101, 1, 1, 1800.00),
+(2, 101, 6, 2,  900.00),
+(3, 102, 4, 1, 3100.00),
+(4, 103, 3, 2, 1450.00),
+(5, 104, 5, 1, 4500.00),
+(6, 105, 2, 1, 2400.00),
+(7, 106, 1, 1, 1850.00),
+(8, 106, 3, 1, 1400.00),
+(9, 107, 2, 1, 2350.00),
+(10, 108, 4, 1, 3200.00),
+(11, 109, 5, 1, 4600.00),
+(12, 110, 6, 3,  920.00);
+
+
+select * from customers;
+-- QUERRY NUMBER 01
+
+SELECT
+    p.category,
+    SUM(oi.quantity * oi.sold_price) - SUM(o.discount_amt) AS net_revenue,
+    SUM(oi.quantity * p.unit_cost) AS total_unit_cost,
+
+    ROUND(
+        (
+            (
+                SUM(oi.quantity * oi.sold_price)
+                - SUM(o.discount_amt)
+                - SUM(oi.quantity * p.unit_cost)
+            )
+            /
+            NULLIF(
+                SUM(oi.quantity * oi.sold_price) - SUM(o.discount_amt), 0
+            )
+        ) * 100, 2
+    ) AS gross_margin
+
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+JOIN products p ON oi.product_id = p.product_id
+
+WHERE o.order_status = 'completed'
+
+GROUP BY p.category;
+
+-- QUERY NUMBER 002
+
+
+SELECT
+    payment_method,
+
+    COUNT(*) AS total_orders,
+
+    SUM(CASE WHEN order_status = 'returned'
+        THEN 1 ELSE 0 END) AS returned_orders,
+
+    SUM(CASE WHEN order_status = 'cancelled'
+        THEN 1 ELSE 0 END) AS cancelled_orders,
+
+    ROUND(
+        SUM(CASE WHEN order_status = 'returned'
+            THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2
+    ) AS return_rate,
+
+    ROUND(
+        SUM(CASE WHEN order_status = 'cancelled'
+            THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2
+    ) AS cancellation_rate
+
+FROM orders
+
+GROUP BY payment_method
+
+ORDER BY payment_method;
+
+
+
+
+WITH customer_orders AS (
+    SELECT
+        customer_id,
+        order_ts,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY order_ts
+        ) AS order_number
+    FROM orders
+    WHERE order_status = 'completed'
+),
+
+repeat_customers AS (
+    SELECT customer_id
+    FROM customer_orders
+    GROUP BY customer_id
+    HAVING COUNT(*) >= 2
+)
+
+SELECT
+    (SELECT COUNT(*) FROM repeat_customers) AS repeat_customers,
+
+    (SELECT COUNT(*) FROM customers) AS total_customers,
+
+    ROUND(
+        (SELECT COUNT(*) FROM repeat_customers) * 100.0
+        / (SELECT COUNT(*) FROM customers), 2
+    ) AS repeat_purchase_rate;
+
+
+
+WITH customer_orders AS (
+    SELECT
+        customer_id,
+        order_ts,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY order_ts
+        ) AS order_number
+    FROM orders
+    WHERE order_status = 'completed'
+)
+
+SELECT
+    customer_id,
+
+    MAX(CASE WHEN order_number = 1
+        THEN order_ts END) AS first_order,
+
+    MAX(CASE WHEN order_number = 2
+        THEN order_ts END) AS second_order,
+
+    EXTRACT(DAY FROM (
+        MAX(CASE WHEN order_number = 2
+            THEN order_ts END)
+        -
+        MAX(CASE WHEN order_number = 1
+            THEN order_ts END)
+    )) AS days_difference
+
+FROM customer_orders
+
+GROUP BY customer_id
+HAVING COUNT(*) >= 2;
+
+
+
+
+WITH product_revenue AS (
+    SELECT
+        c.city,
+        p.product_name,
+        SUM(oi.quantity * oi.sold_price) AS revenue
+
+    FROM customers c
+
+    JOIN orders o
+        ON c.customer_id = o.customer_id
+
+    JOIN order_items oi
+        ON o.order_id = oi.order_id
+
+    JOIN products p
+        ON oi.product_id = p.product_id
+
+    WHERE o.order_status = 'completed'
+
+    GROUP BY c.city, p.product_name
+),
+
+ranked_products AS (
+    SELECT
+        city,
+        product_name,
+        revenue,
+
+        ROW_NUMBER() OVER (
+            PARTITION BY city
+            ORDER BY revenue DESC
+        ) AS ranking
+
+    FROM product_revenue
+)
+
+SELECT
+    city,
+    product_name,
+    revenue
+
+FROM ranked_products
+
+WHERE ranking = 1
+
+ORDER BY city;
