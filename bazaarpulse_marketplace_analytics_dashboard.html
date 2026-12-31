@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BazaarPulse Marketplace Analytics</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    // Configure Tailwind for class-based dark mode and Inter font
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth theme & card transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .kpi-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+    }
+    /* Responsive chart container helper */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 290px;
+    }
+    @media (max-width: 640px) {
+      .chart-wrapper {
+        height: 240px;
+      }
+    }
+    /* Tab active indicator transition */
+    .nav-tab {
+      transition: all 0.18s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- Top Navigation & Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+              BazaarPulse Marketplace Analytics
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Freelance Data Analytics Summary | PostgreSQL Case Study (Jan–Mar 2026)
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Sample Badge + Theme Toggle -->
+        <div class="flex items-center flex-wrap gap-2.5">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            Small Sample Size: 10 Orders | 6 Customers
+          </span>
+          <button
+            id="themeToggle"
+            type="button"
+            aria-label="Toggle dark mode"
+            class="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Filter Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-3 pt-1 -mb-px" aria-label="Dashboard sections">
+        <button data-tab="overview" class="nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer">
+          Overview
+        </button>
+        <button data-tab="categories" class="nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          Categories &amp; Margin
+        </button>
+        <button data-tab="payments" class="nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          Payments &amp; Risk
+        </button>
+        <button data-tab="customers" class="nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          Customers &amp; Cities
+        </button>
+        <button data-tab="quality" class="nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          Data Quality
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Summary Row (Always visible on Overview, concise context on all tabs) -->
+    <section id="kpiSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Gross Completed Revenue -->
+      <div class="kpi-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gross Completed Revenue</span>
+          <span class="p-2 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">19,560.00</div>
+        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          Net: <span class="font-semibold text-emerald-600 dark:text-emerald-400">19,110.00</span> after 450.00 discount
+        </p>
+      </div>
+
+      <!-- KPI 2: Blended Gross Margin -->
+      <div class="kpi-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Blended Gross Margin</span>
+          <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">38.8%</div>
+        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          Total Unit Cost: <span class="font-semibold text-slate-700 dark:text-slate-300">11,700.00</span>
+        </p>
+      </div>
+
+      <!-- KPI 3: Repeat Purchase Rate -->
+      <div class="kpi-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Repeat Purchase Rate</span>
+          <span class="p-2 rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">33.3%</div>
+        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <span class="font-semibold text-violet-600 dark:text-violet-400">2 of 6</span> customers placed 2+ completed orders
+        </p>
+      </div>
+
+      <!-- KPI 4: Pricing Anomalies -->
+      <div class="kpi-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pricing Anomalies</span>
+          <span class="p-2 rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">0</div>
+        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          All items satisfy <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[11px]">sold_price &le; list_price</code>
+        </p>
+      </div>
+    </section>
+
+    <!-- Primary Charts Grid (Categories & Payments) -->
+    <section id="chartsRow1" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chart 1: Category Performance -->
+      <div data-section="categories" class="dashboard-panel bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Category Performance</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Gross Completed Revenue vs. Total Unit Cost</p>
+          </div>
+          <!-- Category Filter Pills -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-cat-filter="all" class="cat-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer">All</button>
+            <button data-cat-filter="Home" class="cat-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent cursor-pointer">Home</button>
+            <button data-cat-filter="Electronics" class="cat-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent cursor-pointer">Electronics</button>
+            <button data-cat-filter="Fashion" class="cat-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent cursor-pointer">Fashion</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>Gross total: <strong class="text-slate-800 dark:text-slate-200">19,560.00</strong> (Fashion leads margin)</span>
+          <span>Note: Prorate <strong class="text-slate-800 dark:text-slate-200">450.00</strong> order-level discount in SQL view</span>
+        </div>
+      </div>
+
+      <!-- Chart 2: Payment Method Reliability -->
+      <div data-section="payments" class="dashboard-panel bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Payment Method Reliability</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Return Rate % &amp; Cancellation Rate % (stacked)</p>
+          </div>
+          <!-- Payment Filter Dropdown -->
+          <select id="paymentFilter" aria-label="Filter payment method" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="all">All Methods (10 orders)</option>
+            <option value="bKash">bKash (3 orders)</option>
+            <option value="Card">Card (3 orders)</option>
+            <option value="COD">COD (2 orders)</option>
+            <option value="Nagad">Nagad (2 orders)</option>
+          </select>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="paymentChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>Highest friction: <strong class="text-rose-600 dark:text-rose-400">bKash (66.67% combined)</strong></span>
+          <span>Most reliable: <strong class="text-emerald-600 dark:text-emerald-400">Card &amp; Nagad (0%)</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Secondary Charts Grid (Acquisition LTV & City Leaders) -->
+    <section id="chartsRow2" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chart 3: Acquisition Source LTV -->
+      <div data-section="customers" class="dashboard-panel bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Acquisition Source LTV</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Gross Completed Revenue by customer source</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+            Organic Leads
+          </span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="acquisitionChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+          <strong class="text-slate-800 dark:text-slate-200">Referral</strong> delivers the highest per-customer LTV (5,600.00 from 1 customer). <strong class="text-slate-800 dark:text-slate-200">Google Ads</strong> had 1 cancelled order.
+        </div>
+      </div>
+
+      <!-- Chart 4: City Revenue Leaders -->
+      <div data-section="customers" class="dashboard-panel bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">City Revenue Leaders</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Top completed product per city &amp; blind spots</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            4 Active Cities
+          </span>
+        </div>
+
+        <div class="space-y-3.5 flex-1 flex flex-col justify-center">
+          <!-- Dhaka -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">Dhaka</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">• Ceramic Mug Set</span>
+              </div>
+              <span class="text-sm font-bold text-slate-900 dark:text-white">4,560.00</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Chattogram -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">Chattogram</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">• Air Fryer Mini</span>
+              </div>
+              <span class="text-sm font-bold text-slate-900 dark:text-white">4,500.00</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-violet-500 rounded-full" style="width: 98.7%"></div>
+            </div>
+          </div>
+
+          <!-- Sylhet -->
+          <div class="p-3.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">Sylhet</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">1 Cancelled</span>
+              </div>
+              <span class="text-sm font-semibold text-rose-600 dark:text-rose-400">0 completed</span>
+            </div>
+          </div>
+
+          <!-- Rajshahi -->
+          <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">Rajshahi</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">1 Pending</span>
+              </div>
+              <span class="text-sm font-semibold text-amber-700 dark:text-amber-400">0 completed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Repeat Purchase Table + Anomaly Watch & 30-Day Checklist -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Repeat Purchase Cadence Table (2 cols on lg) -->
+      <div data-section="customers" class="dashboard-panel lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Repeat Purchase Cadence</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Customers with 2+ completed orders and elapsed time between orders</p>
+          </div>
+          <span class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+            33.3% Repeat Rate
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 pr-4">Customer</th>
+                <th class="py-3 px-3">1st Order</th>
+                <th class="py-3 px-3">2nd Order</th>
+                <th class="py-3 pl-3 text-right">Elapsed Gap</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="font-semibold text-slate-900 dark:text-white">Rafiul Islam</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ID #1 • Dhaka • facebook_ads</div>
+                </td>
+                <td class="py-3.5 px-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">2026-01-15</td>
+                <td class="py-3.5 px-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">2026-02-20</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    36 days
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="font-semibold text-slate-900 dark:text-white">Maliha Rahman</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ID #4 • Dhaka • referral</div>
+                </td>
+                <td class="py-3.5 px-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">2026-02-15 21:00</td>
+                <td class="py-3.5 px-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">2026-02-16 10:15</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    0 days (~13.25 hrs)
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Anomaly Watch Alert Box (Inside right below for clean Data Quality linkage) -->
+        <div data-section="quality" class="dashboard-panel mt-5 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70">
+          <div class="flex items-start gap-3">
+            <div class="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-amber-900 dark:text-amber-200">Anomaly Watch: Orders #106 &amp; #107 (Customer #4)</h3>
+              <p class="mt-1 text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+                <strong>Order #106</strong> (3,250.00, discount 200.00, card) and <strong>Order #107</strong> (2,350.00, discount 0.00, card) were placed just <strong>~13.25 hours apart</strong>. Recommend reviewing whether this reflects a legitimate add-on purchase or promo/cart-splitting behavior.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 30-Day Recommended Next Actions Checklist -->
+      <div data-section="quality" class="dashboard-panel bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">30-Day Action Plan</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Interactive stakeholder checklist</p>
+          </div>
+          <span id="checklistProgress" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-1 rounded-md">
+            0/4 done
+          </span>
+        </div>
+
+        <ul class="space-y-3 flex-1">
+          <li>
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <input type="checkbox" class="action-check mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <strong class="block text-slate-900 dark:text-white">Tag bKash &amp; COD drop-off reasons</strong>
+                Separate gateway timeouts from customer remorse before changing checkout rules.
+              </span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <input type="checkbox" class="action-check mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <strong class="block text-slate-900 dark:text-white">Audit Sylhet &amp; Rajshahi funnels</strong>
+                Check delivery SLA and pending confirmation steps in zero-completion cities.
+              </span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <input type="checkbox" class="action-check mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <strong class="block text-slate-900 dark:text-white">Deploy prorated-discount SQL view</strong>
+                Allocate order-level <code class="font-mono">discount_amt</code> proportionally by category.
+              </span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <input type="checkbox" class="action-check mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <strong class="block text-slate-900 dark:text-white">Review sub-24h repeat orders</strong>
+                Flag orders placed within 24 hours to validate promo/cart-splitting policies.
+              </span>
+            </label>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-4 pb-6 border-t border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>BazaarPulse Marketplace • Freelance Data Analytics Case Study (Jan–Mar 2026)</span>
+      <span>Built with PostgreSQL Insights, Tailwind CSS &amp; Chart.js</span>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. State & Dataset Definitions (BazaarPulse Case Study)
+    // =========================================================================
+    const categoryData = {
+      Home:        { revenue: 9060, cost: 5350 },
+      Electronics: { revenue: 6000, cost: 3850 },
+      Fashion:     { revenue: 4500, cost: 2500 },
+    };
+
+    const paymentData = {
+      bKash: { returnRate: 33.33, cancelRate: 33.33, orders: 3 },
+      Card:  { returnRate: 0,     cancelRate: 0,     orders: 3 },
+      COD:   { returnRate: 50.00, cancelRate: 0,     orders: 2 },
+      Nagad: { returnRate: 0,     cancelRate: 0,     orders: 2 },
+    };
+
+    const acquisitionData = {
+      labels: ['Organic', 'Facebook Ads', 'Referral', 'Google Ads'],
+      values: [7260, 6700, 5600, 0],
+    };
+
+    let categoryChart, paymentChart, acquisitionChart;
+
+    // Helper: read current theme colors for Chart.js
+    function getChartTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      return {
+        text: isDark ? '#cbd5e1' : '#475569',
+        grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.07)',
+        tooltipBg: isDark ? '#0f172a' : '#1e293b',
+      };
+    }
+
+    // =========================================================================
+    // 2. Initialize / Rebuild Charts
+    // =========================================================================
+    function buildCategoryChart(filter = 'all') {
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChart) categoryChart.destroy();
+
+      const keys = filter === 'all' ? Object.keys(categoryData) : [filter];
+      const theme = getChartTheme();
+
+      categoryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: keys,
+          datasets: [
+            {
+              label: 'Gross Completed Revenue',
+              data: keys.map(k => categoryData[k].revenue),
+              backgroundColor: 'rgba(79, 70, 229, 0.88)',
+              hoverBackgroundColor: 'rgba(79, 70, 229, 1)',
+              borderRadius: 8,
+              borderSkipped: false,
+            },
+            {
+              label: 'Total Unit Cost',
+              data: keys.map(k => categoryData[k].cost),
+              backgroundColor: 'rgba(148, 163, 184, 0.65)',
+              hoverBackgroundColor: 'rgba(100, 116, 139, 0.85)',
+              borderRadius: 8,
+              borderSkipped: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { color: theme.text, boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: theme.tooltipBg,
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: theme.text, font: { size: 12, weight: '500' } },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: theme.grid },
+              ticks: {
+                color: theme.text,
+                font: { size: 11 },
+                callback: (val) => val.toLocaleString(),
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function buildPaymentChart(filter = 'all') {
+      const ctx = document.getElementById('paymentChart').getContext('2d');
+      if (paymentChart) paymentChart.destroy();
+
+      const keys = filter === 'all' ? Object.keys(paymentData) : [filter];
+      const theme = getChartTheme();
+
+      paymentChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: keys.map(k => `${k} (${paymentData[k].orders})`),
+          datasets: [
+            {
+              label: 'Return Rate %',
+              data: keys.map(k => paymentData[k].returnRate),
+              backgroundColor: 'rgba(245, 158, 11, 0.88)',
+              borderRadius: 6,
+            },
+            {
+              label: 'Cancellation Rate %',
+              data: keys.map(k => paymentData[k].cancelRate),
+              backgroundColor: 'rgba(244, 63, 94, 0.88)',
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { color: theme.text, boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: theme.tooltipBg,
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { display: false },
+              ticks: { color: theme.text, font: { size: 12, weight: '500' } },
+            },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              max: 100,
+              grid: { color: theme.grid },
+              ticks: {
+                color: theme.text,
+                font: { size: 11 },
+                callback: (val) => `${val}%`,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function buildAcquisitionChart() {
+      const ctx = document.getElementById('acquisitionChart').getContext('2d');
+      if (acquisitionChart) acquisitionChart.destroy();
+
+      const theme = getChartTheme();
+
+      acquisitionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: acquisitionData.labels,
+          datasets: [
+            {
+              label: 'Gross Completed Revenue',
+              data: acquisitionData.values,
+              backgroundColor: [
+                'rgba(16, 185, 129, 0.88)',
+                'rgba(79, 70, 229, 0.85)',
+                'rgba(139, 92, 246, 0.85)',
+                'rgba(148, 163, 184, 0.5)',
+              ],
+              borderRadius: 8,
+              borderSkipped: false,
+            },
+          ],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: theme.tooltipBg,
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => `Revenue: ${ctx.parsed.x.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: theme.grid },
+              ticks: {
+                color: theme.text,
+                font: { size: 11 },
+                callback: (val) => val.toLocaleString(),
+              },
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: theme.text, font: { size: 12, weight: '500' } },
+            },
+          },
+        },
+      });
+    }
+
+    // =========================================================================
+    // 3. Interactive Filters, Tabs, Theme Toggle & Checklist
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      let currentCatFilter = 'all';
+      let currentPayFilter = 'all';
+
+      // Initial render
+      buildCategoryChart(currentCatFilter);
+      buildPaymentChart(currentPayFilter);
+      buildAcquisitionChart();
+
+      // Category filter buttons
+      const catButtons = document.querySelectorAll('.cat-filter-btn');
+      catButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCatFilter = btn.dataset.catFilter;
+          catButtons.forEach(b => {
+            b.className = 'cat-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent cursor-pointer';
+          });
+          btn.className = 'cat-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer';
+          buildCategoryChart(currentCatFilter);
+        });
+      });
+
+      // Payment dropdown filter
+      const paymentFilter = document.getElementById('paymentFilter');
+      paymentFilter.addEventListener('change', (e) => {
+        currentPayFilter = e.target.value;
+        buildPaymentChart(currentPayFilter);
+      });
+
+      // Navigation tab filtering
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const panels = document.querySelectorAll('.dashboard-panel');
+      navTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          navTabs.forEach(t => {
+            t.className = 'nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer';
+          });
+          tab.className = 'nav-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer';
+
+          panels.forEach(panel => {
+            if (target === 'overview' || panel.dataset.section === target) {
+              panel.classList.remove('hidden');
+            } else {
+              panel.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      // Dark/Light Mode Toggle
+      const themeToggle = document.getElementById('themeToggle');
+      themeToggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        // Rebuild charts to update axis/grid/tooltip colors
+        buildCategoryChart(currentCatFilter);
+        buildPaymentChart(currentPayFilter);
+        buildAcquisitionChart();
+      });
+
+      // Interactive 30-Day Checklist counter
+      const checks = document.querySelectorAll('.action-check');
+      const progressBadge = document.getElementById('checklistProgress');
+      function updateChecklist() {
+        const done = Array.from(checks).filter(c => c.checked).length;
+        progressBadge.textContent = `${done}/${checks.length} done`;
+      }
+      checks.forEach(c => c.addEventListener('change', updateChecklist));
+    });
+  </script>
+</body>
+</html>
